@@ -6,7 +6,6 @@ import {
   mallSearchUrls, toParams, type Filters,
 } from "@/lib/filters";
 import type { Bag, SearchResponse } from "@/lib/types";
-import { BagArt } from "./BagArt";
 import { BagCard } from "./BagCard";
 import { useFavorites } from "./useFavorites";
 
@@ -32,6 +31,7 @@ export function Finder({ initialFilters }: { initialFilters: Filters }) {
   const [draft, setDraft] = useState(initialFilters.q);
   const [state, setState] = useState<State>(LOADING);
   const [showFavorites, setShowFavorites] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const request = useRef<AbortController | null>(null);
   const { favorites, toggle } = useFavorites();
@@ -93,6 +93,15 @@ export function Finder({ initialFilters }: { initialFilters: Filters }) {
     setFilters((f) => ({ ...f, [key]: value }));
   }
 
+  function reset() {
+    setDraft("");
+    setShowFavorites(false);
+    setFilters(DEFAULT_FILTERS);
+  }
+
+  const activeCount = (["capacity", "taste", "color", "material", "budget"] as const).filter(
+    (key) => filters[key] !== DEFAULT_FILTERS[key],
+  ).length;
   const savedIds = new Set(favorites.map((b) => b.id));
   const items = showFavorites ? favorites : state.items;
   const urls = mallSearchUrls(filters);
@@ -102,128 +111,112 @@ export function Finder({ initialFilters }: { initialFilters: Filters }) {
 
   const mallLinks = (
     <p className="mall-links">
-      <a href={urls.rakuten} target="_blank" rel="noopener noreferrer">楽天市場でこの条件を見る</a>
-      <a href={urls.yahoo} target="_blank" rel="noopener noreferrer">Yahoo!ショッピングでこの条件を見る</a>
+      <a href={urls.rakuten} target="_blank" rel="noopener noreferrer">楽天市場で検索</a>
+      <a href={urls.yahoo} target="_blank" rel="noopener noreferrer">Yahoo!ショッピングで検索</a>
     </p>
   );
 
   return (
     <>
-      <header className="hero">
-        <div className="hero-copy">
-          <h1><span>ぜんぶ入る、</span><span>かわいい革バッグ。</span></h1>
-          <p>楽天市場とYahoo!ショッピングから、大容量のレザーショルダーだけを集めて、寸法や素材を読み取って並べます。</p>
-          <form
-            role="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              set("q", draft.replace(/\s+/g, " ").trim());
-            }}
-          >
-            <label htmlFor="q" className="sr-only">追加のキーワード</label>
-            <input id="q" type="search" value={draft} maxLength={40} placeholder="軽量、日本製、ブランド名など" onChange={(e) => setDraft(e.target.value)} />
-            <button type="submit">探す</button>
-          </form>
-        </div>
-        <BagArt taste={filters.taste} color={filters.color} capacity={filters.capacity} />
+      <header>
+        <h1><button type="button" onClick={reset}>革ショルダー検索</button></h1>
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            set("q", draft.replace(/\s+/g, " ").trim());
+          }}
+        >
+          <label htmlFor="q" className="sr-only">キーワード</label>
+          <input id="q" type="search" value={draft} maxLength={40} placeholder="ブランド名、軽量、日本製など" onChange={(e) => setDraft(e.target.value)} />
+          <button type="submit">検索</button>
+        </form>
+        <button type="button" className="to-favorites" aria-pressed={showFavorites} onClick={() => setShowFavorites((v) => !v)}>
+          お気に入り（{favorites.length}）
+        </button>
       </header>
 
-      <main>
-        <section className="filters" aria-label="条件">
-          <Chips legend="かわいさ" name="taste" table={TASTES} value={filters.taste} onChange={(v) => set("taste", v)} />
-          <Chips legend="入れたいもの" name="capacity" table={CAPACITIES} value={filters.capacity} onChange={(v) => set("capacity", v)} />
-          <fieldset>
-            <legend>色<b>{COLORS[filters.color].label}</b></legend>
-            <div className="swatches">
-              {(Object.keys(COLORS) as Filters["color"][]).map((key) => (
-                <label key={key} title={COLORS[key].label}>
-                  <input type="radio" name="color" checked={filters.color === key} onChange={() => set("color", key)} />
-                  <span data-any={key === "all" || undefined} style={key === "all" ? undefined : { background: COLORS[key].hex }} />
-                  <span className="sr-only">{COLORS[key].label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <Chips legend="素材" name="material" table={MATERIALS} value={filters.material} onChange={(v) => set("material", v)} />
-          <label className="select">予算
-            <select value={filters.budget} onChange={(e) => set("budget", e.target.value as Filters["budget"])}>
-              {Object.entries(BUDGETS).map(([key, b]) => <option key={key} value={key}>{b.label}</option>)}
-            </select>
-          </label>
-        </section>
+      <div className="layout">
+        <aside aria-label="絞り込み" data-open={filtersOpen || undefined}>
+          <Options legend="入れるもの" name="capacity" table={CAPACITIES} value={filters.capacity} onChange={(v) => set("capacity", v)} />
+          <Options legend="形・デザイン" name="taste" table={TASTES} value={filters.taste} onChange={(v) => set("taste", v)} />
+          <Options legend="色" name="color" table={COLORS} value={filters.color} onChange={(v) => set("color", v)} />
+          <Options legend="素材" name="material" table={MATERIALS} value={filters.material} onChange={(v) => set("material", v)} />
+          <Options legend="価格" name="budget" table={BUDGETS} value={filters.budget} onChange={(v) => set("budget", v)} />
+        </aside>
 
-        <div className="bar">
-          <div className="tabs">
-            <button type="button" aria-pressed={!showFavorites} onClick={() => setShowFavorites(false)}>見つけたバッグ</button>
-            <button type="button" aria-pressed={showFavorites} onClick={() => setShowFavorites(true)}>お気に入り {favorites.length}</button>
-          </div>
-          {!showFavorites && (
-            <label className="select">並び順
-              <select value={filters.sort} onChange={(e) => set("sort", e.target.value as Filters["sort"])}>
-                {Object.entries(SORTS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-
-        <p className="sr-only" role="status">
-          {showFavorites ? "" : state.phase === "loading" ? "検索中" : state.phase === "done" ? `${state.items.length}件表示中` : ""}
-        </p>
-
-        {showFavorites && favorites.length > 0 && <p className="notice">価格は保存したときのものです。最新の価格はショップで確認してください。</p>}
-        {!showFavorites && partial && <p className="notice">一部のショップから結果を取得できませんでした。少し待ってからもう一度お試しください。</p>}
-
-        {items.length > 0 && (
-          <ul className="grid">
-            {items.map((bag) => <BagCard key={bag.id} bag={bag} saved={savedIds.has(bag.id)} onToggle={() => toggle(bag)} />)}
-          </ul>
-        )}
-
-        {showFavorites ? (
-          favorites.length === 0 && (
-            <div className="empty">
-              <h2>お気に入りはまだありません</h2>
-              <p>気になるバッグのハートを押すと、ここで見比べられます。</p>
-            </div>
-          )
-        ) : state.phase === "loading" ? (
-          <ul className="grid" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => <li key={i} className="card skeleton"><span className="photo" /><span /><span /></li>)}
-          </ul>
-        ) : state.phase === "failed" ? (
-          <div className="empty">
-            <h2>検索できませんでした</h2>
-            <p>通信状況を確認して、もう一度お試しください。</p>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)}>もう一度探す</button>
-            {mallLinks}
-          </div>
-        ) : unconfigured ? (
-          <div className="empty">
-            <h2>ショップとの接続がまだです</h2>
-            <p>このサイトの環境変数に楽天またはYahoo!のAPIキーを設定すると、ここに商品が並びます。それまでは、選んだ条件のまま各ショップで探せます。</p>
-            {mallLinks}
-          </div>
-        ) : (
-          <>
-            {items.length === 0 && (
-              <div className="empty">
-                <h2>{state.hasMore ? "ここまでに条件に合うバッグがありません" : "条件に合うバッグが見つかりませんでした"}</h2>
-                <p>色や予算をゆるめると見つかりやすくなります。</p>
-                <button type="button" onClick={() => { setDraft(""); setFilters(DEFAULT_FILTERS); }}>条件をリセット</button>
-                {mallLinks}
+        <main>
+          <div className="bar">
+            <h2>{showFavorites ? "お気に入り" : "大容量のレザーショルダーバッグ"}</h2>
+            {showFavorites ? (
+              <button type="button" className="text-button" onClick={() => setShowFavorites(false)}>検索結果に戻る</button>
+            ) : (
+              <div className="controls">
+                <button type="button" className="toggle-filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
+                  絞り込み{activeCount > 0 && `（${activeCount}）`}
+                </button>
+                <select aria-label="並び順" value={filters.sort} onChange={(e) => set("sort", e.target.value as Filters["sort"])}>
+                  {Object.entries(SORTS).map(([key, v]) => <option key={key} value={key}>{v.label}</option>)}
+                </select>
               </div>
             )}
-            {state.hasMore && (
-              <button type="button" className="more" disabled={state.phase === "more"} onClick={loadMore}>
-                {state.phase === "more" ? "探しています…" : "もっと見る"}
-              </button>
-            )}
-          </>
-        )}
-      </main>
+          </div>
+
+          <p className="sr-only" role="status">
+            {showFavorites ? "" : state.phase === "loading" ? "検索中" : state.phase === "done" ? `${state.items.length}件表示中` : ""}
+          </p>
+
+          {showFavorites && favorites.length > 0 && <p className="notice">価格は保存したときのものです。最新の価格はショップで確認してください。</p>}
+          {!showFavorites && partial && <p className="notice">一部のショップから結果を取得できませんでした。少し待ってからもう一度お試しください。</p>}
+
+          {items.length > 0 && (
+            <ul className="grid">
+              {items.map((bag) => <BagCard key={bag.id} bag={bag} saved={savedIds.has(bag.id)} onToggle={() => toggle(bag)} />)}
+            </ul>
+          )}
+
+          {showFavorites ? (
+            favorites.length === 0 && (
+              <div className="empty">
+                <p>お気に入りに入れた商品はありません。</p>
+              </div>
+            )
+          ) : state.phase === "loading" ? (
+            <ul className="grid" aria-hidden="true">
+              {Array.from({ length: 8 }, (_, i) => <li key={i} className="card skeleton"><span className="photo" /><span /><span /></li>)}
+            </ul>
+          ) : state.phase === "failed" ? (
+            <div className="empty">
+              <p>検索できませんでした。時間をおいてもう一度お試しください。</p>
+              <button type="button" onClick={() => setAttempt((n) => n + 1)}>もう一度検索</button>
+              {mallLinks}
+            </div>
+          ) : unconfigured ? (
+            <div className="empty">
+              <p>楽天・Yahoo!のAPIキーが設定されていないため、商品を表示できません。</p>
+              {mallLinks}
+            </div>
+          ) : (
+            <>
+              {items.length === 0 && (
+                <div className="empty">
+                  <p>{state.hasMore ? "このページには条件に合う商品がありませんでした。" : "条件に合う商品がありませんでした。"}</p>
+                  <button type="button" onClick={reset}>条件をクリア</button>
+                  {mallLinks}
+                </div>
+              )}
+              {state.hasMore && (
+                <button type="button" className="more" disabled={state.phase === "more"} onClick={loadMore}>
+                  {state.phase === "more" ? "読み込み中" : "もっと見る"}
+                </button>
+              )}
+            </>
+          )}
+        </main>
+      </div>
 
       <footer>
-        <p>容量は商品説明の外寸から計算した目安です。素材・寸法・価格・在庫は、購入前に各ショップで確認してください。</p>
+        <p>容量は商品説明の外寸から計算した目安です。素材・寸法・価格・在庫は販売ページでご確認ください。</p>
         <p>
           <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener noreferrer">Supported by Rakuten Developers</a>
           <a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">Web Services by Yahoo! JAPAN</a>
@@ -233,7 +226,7 @@ export function Finder({ initialFilters }: { initialFilters: Filters }) {
   );
 }
 
-function Chips<K extends string>({ legend, name, table, value, onChange }: {
+function Options<K extends string>({ legend, name, table, value, onChange }: {
   legend: string;
   name: string;
   table: Record<K, { label: string }>;
@@ -243,14 +236,12 @@ function Chips<K extends string>({ legend, name, table, value, onChange }: {
   return (
     <fieldset>
       <legend>{legend}</legend>
-      <div className="chips">
-        {(Object.keys(table) as K[]).map((key) => (
-          <label key={key}>
-            <input type="radio" name={name} checked={value === key} onChange={() => onChange(key)} />
-            <span>{table[key].label}</span>
-          </label>
-        ))}
-      </div>
+      {(Object.keys(table) as K[]).map((key) => (
+        <label key={key}>
+          <input type="radio" name={name} checked={value === key} onChange={() => onChange(key)} />
+          <span>{table[key].label}</span>
+        </label>
+      ))}
     </fieldset>
   );
 }

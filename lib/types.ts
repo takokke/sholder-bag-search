@@ -18,6 +18,8 @@ export type RawItem = {
 
 export type Bag = Omit<RawItem, "description"> & {
   material: Material;
+  /** 商品説明に書かれた順の外寸。例: 34×28×12cm */
+  dimensions?: string;
   /** 「A4」「約12L」など、おすすめの根拠になる特徴 */
   tags: string[];
   score: number;

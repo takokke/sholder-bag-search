@@ -27,6 +27,7 @@ describe("judge", () => {
   it("全角表記でも容量と素材とかわいさを読み取る", () => {
     const bag = judge(item("本革 ショルダーバッグ 大容量 リボン Ａ４", "Ｗ３２×Ｈ２８×Ｄ１２ｃｍ"), f);
     expect(bag?.material).toBe("genuine");
+    expect(bag?.dimensions).toBe("32×28×12cm");
     expect(bag?.tags).toEqual(["約11L", "A4", "リボン"]);
   });
   it("大容量と書いてあっても小さければ外す", () => {

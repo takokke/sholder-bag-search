@@ -31,19 +31,19 @@ const DIMENSIONS = new RegExp(
   "g",
 );
 
-type Size = { liters: number; longest: number; middle: number };
+type Size = { label: string; liters: number; longest: number; middle: number };
 
 /** 「W32×H28×D12cm」のような三辺表記のうち、バッグとして妥当な最大のものを返す */
 export function parseSize(text: string): Size | null {
   let best: Size | null = null;
   for (const m of text.matchAll(DIMENSIONS)) {
     const scale = m[4] ? 0.1 : 1;
-    const sides = [m[1], m[2], m[3]].map((n) => Number(n) * scale).sort((a, b) => b - a);
-    const [longest, middle, shortest] = sides;
+    const written = [m[1], m[2], m[3]].map((n) => Math.round(Number(n) * scale * 10) / 10);
+    const [longest, middle, shortest] = written.toSorted((a, b) => b - a);
     // 外箱や配送サイズ、金具の寸法を拾わないための範囲
     if (longest < 12 || longest > 60 || middle < 10 || shortest < 2 || shortest > 35) continue;
     const liters = Math.round((longest * middle * shortest) / 1000);
-    if (!best || liters > best.liters) best = { liters, longest, middle };
+    if (!best || liters > best.liters) best = { label: `${written.join("×")}cm`, liters, longest, middle };
   }
   return best;
 }
@@ -108,6 +108,7 @@ export function judge(item: RawItem, filters: Filters): Bag | null {
   return {
     ...rest,
     material,
+    dimensions: size?.label,
     tags,
     score:
       capacityScore + cuteScore + reviewScore + (material === "genuine" ? 1 : 0) + (item.image ? 0 : -3),

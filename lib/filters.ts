@@ -1,5 +1,5 @@
 export const TASTES = {
-  all: { label: "おまかせ", query: "" },
+  all: { label: "指定なし", query: "" },
   ribbon: { label: "リボン", query: "リボン" },
   round: { label: "まるい形", query: "ラウンド" },
   drawstring: { label: "巾着", query: "巾着" },
@@ -9,26 +9,26 @@ export const TASTES = {
 } as const;
 
 export const COLORS = {
-  all: { label: "すべての色", query: "", hex: "#c98a5e" },
-  black: { label: "ブラック", query: "ブラック", hex: "#33303a" },
-  brown: { label: "ブラウン", query: "ブラウン", hex: "#8a5136" },
-  beige: { label: "ベージュ", query: "ベージュ", hex: "#d9bd97" },
-  white: { label: "ホワイト", query: "ホワイト", hex: "#f7f2ea" },
-  pink: { label: "ピンク", query: "ピンク", hex: "#ef9fb4" },
-  red: { label: "レッド", query: "レッド", hex: "#c2273d" },
-  green: { label: "グリーン", query: "グリーン", hex: "#6f8b4e" },
-  blue: { label: "ブルー", query: "ブルー", hex: "#6c93bd" },
+  all: { label: "指定なし", query: "" },
+  black: { label: "ブラック", query: "ブラック" },
+  brown: { label: "ブラウン", query: "ブラウン" },
+  beige: { label: "ベージュ", query: "ベージュ" },
+  white: { label: "ホワイト", query: "ホワイト" },
+  pink: { label: "ピンク", query: "ピンク" },
+  red: { label: "レッド", query: "レッド" },
+  green: { label: "グリーン", query: "グリーン" },
+  blue: { label: "ブルー", query: "ブルー" },
 } as const;
 
 export const CAPACITIES = {
-  large: { label: "とにかく大容量", query: "大容量" },
-  a4: { label: "A4が入る", query: "A4" },
-  pc: { label: "ノートPCが入る", query: "PC" },
+  large: { label: "指定なし", query: "大容量" },
+  a4: { label: "A4", query: "A4" },
+  pc: { label: "ノートPC", query: "PC" },
 } as const;
 
 export const MATERIALS = {
-  any: { label: "レザー調もOK", query: "レザー" },
-  genuine: { label: "本革だけ", query: "本革" },
+  any: { label: "合皮も含む", query: "レザー" },
+  genuine: { label: "本革のみ", query: "本革" },
 } as const;
 
 export const BUDGETS = {
